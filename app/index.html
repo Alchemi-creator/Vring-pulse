@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VRing Pulse — Real-Time Da Rings Companion</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            obsidian: '#060A12',
+            surface: '#0C1320',
+            card: '#111A2C',
+            line: 'rgba(148, 163, 184, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(45, 212, 191, 0.12), transparent 34%),
+        radial-gradient(circle at 88% 8%, rgba(167, 139, 250, 0.11), transparent 32%),
+        radial-gradient(circle at 52% 95%, rgba(251, 113, 133, 0.08), transparent 38%),
+        #060A12;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #E2E8F0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: linear-gradient(180deg, rgba(17, 26, 44, 0.82) 0%, rgba(11, 17, 29, 0.88) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .glass-soft {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .pulse-ring {
+      animation: pulseGlow 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.35), inset 0 0 28px rgba(45, 212, 191, 0.18); }
+      50% { box-shadow: 0 0 0 14px rgba(45, 212, 191, 0), inset 0 0 38px rgba(251, 113, 133, 0.25); }
+    }
+    .live-dot {
+      animation: liveBlink 1.3s ease-in-out infinite;
+    }
+    @keyframes liveBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    .breath-orb {
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+    .nav-active {
+      background: linear-gradient(90deg, rgba(45, 212, 191, 0.18), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(45, 212, 191, 0.38);
+      color: #5EEAD4;
+    }
+    .mobile-nav-active {
+      color: #2DD4BF;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-400/30 selection:text-teal-100">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- App Shell -->
+  <div class="flex min-h-screen">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 border-r border-slate-800/80 bg-slate-950/60 backdrop-blur-xl px-4 py-5 sticky top-0 h-screen">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-2 mb-7">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-400 via-cyan-400 to-violet-500 flex items-center justify-center shadow-lg shadow-teal-500/20">
+          <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"></circle>
+            <path d="M7 12h2l1.5-3 2 6 1.5-3H17"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-white leading-tight">VRing Pulse</h1>
+          <p class="text-[11px] text-teal-300/80 font-medium">Da Rings Live Edition</p>
+        </div>
+      </div>
+
+      <!-- Nav Items -->
+      <nav class="flex flex-col gap-1.5 flex-1">
+        <button data-tab="live" class="nav-btn nav-active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="activity" class="w-4 h-4"></i>
+          <span>Live Telemetry</span>
+        </button>
+        <button data-tab="sensors" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent transition text-left">
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>Hardware Sensors</span>
+        </button>
+        <button data-tab="sleep" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent transition text-left">
+          <i data-lucide="moon-star" class="w-4 h-4"></i>
+          <span>Sleep &amp; Workouts</span>
+        </button>
+        <button data-tab="reports" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent transition text-left">
+          <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
+          <span>Auto Reports</span>
+        </button>
+        <button data-tab="device" class="nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent transition text-left">
+          <i data-lucide="bluetooth" class="w-4 h-4"></i>
+          <span>Device &amp; BLE Lab</span>
+        </button>
+      </nav>
+
+      <!-- Ring Quick Status Card -->
+      <div class="glass-soft rounded-2xl p-3.5 mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+            <span id="sidebar-conn-dot" class="w-2 h-2 rounded-full bg-teal-400 live-dot"></span>
+            <span id="sidebar-conn-label">Live Simulator</span>
+          </span>
+          <span id="sidebar-batt-text" class="text-xs font-mono text-teal-300">78%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2.5">
+          <div id="sidebar-batt-bar" class="h-full bg-gradient-to-r from-teal-400 to-cyan-400 rounded-full transition-all duration-500" style="width: 78%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-400">
+          <span>Keep-alive</span>
+          <span id="sidebar-keepalive" class="font-mono text-slate-300">30s</span>
+        </div>
+        <div class="text-[10px] text-slate-500 mt-1.5 leading-snug">
+          AB2026B3 · HX3918 · SC7A20H
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-8">
+
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/80 backdrop-blur-xl px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="lg:hidden w-8 h-8 rounded-xl bg-gradient-to-br from-teal-400 to-violet-500 flex items-center justify-center">
+              <svg class="w-4 h-4 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="8"></circle>
+                <path d="M7 12h2l1.5-3 2 6 1.5-3H17"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="page-title" class="text-base sm:text-lg font-bold text-white tracking-tight">Live Telemetry</h2>
+                <span id="stream-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                  <span class="w-1.5 h-1.5 rounded-full bg-teal-400 live-dot"></span>
+                  Streaming
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 hidden sm:block">Zero-tap continuous tracking &amp; automated reporting for VRing / Da Rings</p>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- Auto-Poll Interval -->
+            <div class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/70 rounded-xl p-1">
+              <button data-rate="1000" class="rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-teal-500/20 text-teal-300 transition">1s</button>
+              <button data-rate="5000" class="rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-white transition">5s</button>
+              <button data-rate="30000" class="rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-white transition">30s</button>
+              <button data-rate="0" class="rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-white transition">Pause</button>
+            </div>
+
+            <!-- Connect Ring Button -->
+            <button id="btn-ble-connect" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-semibold text-xs shadow-lg shadow-teal-500/15 transition active:scale-95">
+              <i data-lucide="bluetooth-searching" class="w-3.5 h-3.5"></i>
+              <span id="ble-btn-text">Pair VRing</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Wrapper -->
+      <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 space-y-5 flex-1">
+
+        <!-- Alert Banner (hidden unless HR threshold triggered) -->
+        <div id="alert-banner" class="hidden glass rounded-2xl border border-rose-500/50 bg-rose-500/10 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-rose-200 text-sm">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+            <span id="alert-banner-text">Elevated heart rate detected.</span>
+          </div>
+          <button id="btn-dismiss-alert" class="text-xs font-medium text-rose-300 hover:text-white px-2.5 py-1 rounded-lg border border-rose-500/30">Dismiss</button>
+        </div>
+
+        <!-- ==================== TAB 1: LIVE TELEMETRY ==================== -->
+        <section id="tab-live" class="tab-panel space-y-5">
+
+          <!-- Hero Biometric Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Glowing Biometric Orb + PPG Waveform -->
+            <div class="lg:col-span-5 glass rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Live Pulse Stream</span>
+                  <div class="text-xs text-slate-500 mt-0.5">Auto-updated · no tap required</div>
+                </div>
+                <span id="wear-pill" class="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <i data-lucide="check-circle-2" class="w-3 h-3"></i>
+                  Good Fit
+                </span>
+              </div>
+
+              <!-- Central Orb -->
+              <div class="flex items-center justify-center my-2">
+                <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-full border border-teal-400/35 bg-gradient-to-br from-slate-900/90 via-teal-950/30 to-rose-950/30 flex flex-col items-center justify-center pulse-ring relative">
+                  <div class="flex items-center gap-1 text-rose-400 mb-1">
+                    <i data-lucide="heart" class="w-4 h-4 fill-rose-400/80"></i>
+                    <span class="text-[10px] font-semibold uppercase tracking-widest">BPM</span>
+                  </div>
+                  <div id="hero-hr" class="text-5xl font-extrabold text-white tabular-nums tracking-tight leading-none">72</div>
+                  <div id="hero-hr-zone" class="mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300">Rest · Zone 1</div>
+                </div>
+              </div>
+
+              <!-- Live Optical PPG Waveform Canvas -->
+              <div class="mt-3 pt-3 border-t border-slate-800/80">
+                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                  <span class="font-medium text-teal-300">HX3918 Optical PPG</span>
+                  <span id="last-sync-time" class="font-mono text-slate-400">Sync: just now</span>
+                </div>
+                <div class="w-full h-16 rounded-xl bg-slate-950/70 border border-slate-800/80 overflow-hidden">
+                  <canvas id="ppg-canvas" class="w-full h-full block"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6 Live Vitals Grid + Readiness -->
+            <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+              <!-- SpO2 -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-cyan-500/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">SpO₂</span>
+                  <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-300 flex items-center justify-center"><i data-lucide="droplets" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-spo2" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">98</span>
+                    <span class="text-xs text-slate-400">%</span>
+                  </div>
+                  <div id="stat-spo2-sub" class="text-[11px] text-cyan-300 mt-1">Optimal saturation</div>
+                </div>
+              </div>
+
+              <!-- HRV -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-violet-500/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">HRV (RMSSD)</span>
+                  <span class="w-7 h-7 rounded-lg bg-violet-500/15 text-violet-300 flex items-center justify-center"><i data-lucide="waves" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-hrv" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">58</span>
+                    <span class="text-xs text-slate-400">ms</span>
+                  </div>
+                  <div id="stat-hrv-sub" class="text-[11px] text-violet-300 mt-1">Balanced recovery</div>
+                </div>
+              </div>
+
+              <!-- Skin Temp Delta -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-amber-500/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">Skin Temp Δ</span>
+                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center"><i data-lucide="thermometer" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-temp" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">+0.1</span>
+                    <span class="text-xs text-slate-400">°C</span>
+                  </div>
+                  <div id="stat-temp-sub" class="text-[11px] text-amber-300 mt-1">Near baseline (0x16)</div>
+                </div>
+              </div>
+
+              <!-- Respiration Rate (PPG-Derived) -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">Resp Rate</span>
+                  <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center"><i data-lucide="wind" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-resp" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">14.2</span>
+                    <span class="text-xs text-slate-400">br/m</span>
+                  </div>
+                  <div class="text-[11px] text-emerald-300 mt-1">PPG-derived live</div>
+                </div>
+              </div>
+
+              <!-- Stress Index -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-rose-500/40 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-slate-400">Stress</span>
+                  <span class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-300 flex items-center justify-center"><i data-lucide="flame" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-stress" class="text-2xl sm:text-3xl font-bold text-white tabular-nums">28</span>
+                    <span class="text-xs text-slate-400">/100</span>
+                  </div>
+                  <div id="stat-stress-sub" class="text-[11px] text-emerald-300 mt-1">Relaxed state</div>
+                </div>
+              </div>
+
+              <!-- Readiness Score -->
+              <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-teal-500/40 transition bg-gradient-to-br from-teal-950/40 to-slate-900/60">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-medium text-teal-200">Readiness</span>
+                  <span class="w-7 h-7 rounded-lg bg-teal-500/20 text-teal-300 flex items-center justify-center"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i></span>
+                </div>
+                <div class="mt-3">
+                  <div class="flex items-baseline gap-1">
+                    <span id="stat-readiness" class="text-2xl sm:text-3xl font-bold text-teal-300 tabular-nums">84</span>
+                    <span class="text-xs text-slate-400">/100</span>
+                  </div>
+                  <div id="stat-readiness-sub" class="text-[11px] text-teal-200/80 mt-1">Ready for strain</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Live Trend Chart & Today's Activity Strip -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-8 glass rounded-3xl p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">Real-Time Heart Rate &amp; SpO₂ Trend</h3>
+                  <p class="text-[11px] text-slate-400">Rolling live window · auto-appends every poll cycle</p>
+                </div>
+                <div class="flex items-center gap-3 text-[11px]">
+                  <span class="flex items-center gap-1.5 text-rose-300"><span class="w-2.5 h-1 bg-rose-400 rounded-full"></span>HR (BPM)</span>
+                  <span class="flex items-center gap-1.5 text-cyan-300"><span class="w-2.5 h-1 bg-cyan-400 rounded-full"></span>SpO₂ (%)</span>
+                </div>
+              </div>
+              <div class="relative h-60 w-full">
+                <canvas id="live-trend-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="lg:col-span-4 glass rounded-3xl p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-semibold text-white">Today's Motion</h3>
+                  <span class="text-[11px] text-slate-400 font-mono">SC7A20H</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="glass-soft rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400">Steps</div>
+                    <div id="today-steps" class="text-xl font-bold text-white tabular-nums mt-0.5">6,428</div>
+                    <div class="w-full h-1 bg-slate-800 rounded-full mt-2 overflow-hidden">
+                      <div id="today-steps-bar" class="h-full bg-teal-400 rounded-full" style="width: 64%"></div>
+                    </div>
+                  </div>
+                  <div class="glass-soft rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400">Calories</div>
+                    <div id="today-cal" class="text-xl font-bold text-white tabular-nums mt-0.5">312</div>
+                    <div class="text-[10px] text-amber-300 mt-1">kcal active</div>
+                  </div>
+                  <div class="glass-soft rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400">Distance</div>
+                    <div id="today-dist" class="text-xl font-bold text-white tabular-nums mt-0.5">4.76</div>
+                    <div class="text-[10px] text-cyan-300 mt-1">km est.</div>
+                  </div>
+                  <div class="glass-soft rounded-2xl p-3">
+                    <div class="text-[11px] text-slate-400">Sedentary</div>
+                    <div id="today-sedentary" class="text-xl font-bold text-white tabular-nums mt-0.5">22m</div>
+                    <div class="text-[10px] text-slate-400 mt-1">since walk</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HR Alert Threshold Control -->
+              <div class="pt-3 border-t border-slate-800/80">
+                <div class="flex items-center justify-between text-xs mb-1.5">
+                  <span class="text-slate-300 font-medium">High HR Alert Threshold</span>
+                  <span id="hr-threshold-val" class="font-mono text-rose-300 font-semibold">115 BPM</span>
+                </div>
+                <input id="hr-threshold-slider" type="range" min="80" max="170" value="115" class="w-full accent-rose-400 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: HARDWARE SENSORS LAB ==================== -->
+        <section id="tab-sensors" class="tab-panel hidden space-y-5">
+          <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 border-teal-500/20">
+            <div>
+              <h3 class="text-sm font-semibold text-white">VRing Unlocked Sensor Suite</h3>
+              <p class="text-xs text-slate-400">Features built on the real <span class="text-teal-300 font-mono">HX3918</span> optical PPG &amp; <span class="text-cyan-300 font-mono">SC7A20H</span> 3-axis MEMS accelerometer inside VRing hardware.</p>
+            </div>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">120M ROM · 64KB RAM</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            <!-- SC7A20H 3-Axis Orientation & Impact Detector -->
+            <div class="glass rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <i data-lucide="axis-3d" class="w-4 h-4 text-cyan-400"></i>
+                    SC7A20H 3-Axis Motion &amp; Orientation
+                  </h4>
+                  <p class="text-[11px] text-slate-400">Live ±2g–±16g accelerometer, 6D tilt &amp; free-fall alert</p>
+                </div>
+                <select id="accel-range" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200 font-mono">
+                  <option value="2">±2g</option>
+                  <option value="4" selected>±4g</option>
+                  <option value="8">±8g</option>
+                  <option value="16">±16g</option>
+                </select>
+              </div>
+
+              <!-- XYZ Bars -->
+              <div class="grid grid-cols-3 gap-3">
+                <div class="glass-soft rounded-xl p-3">
+                  <div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>X-Axis</span><span id="accel-x" class="font-mono text-rose-300">0.08g</span></div>
+                  <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="accel-x-bar" class="h-full bg-rose-400 rounded-full transition-all duration-200" style="width: 54%"></div></div>
+                </div>
+                <div class="glass-soft rounded-xl p-3">
+                  <div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Y-Axis</span><span id="accel-y" class="font-mono text-teal-300">0.12g</span></div>
+                  <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="accel-y-bar" class="h-full bg-teal-400 rounded-full transition-all duration-200" style="width: 56%"></div></div>
+                </div>
+                <div class="glass-soft rounded-xl p-3">
+                  <div class="flex justify-between text-[11px] text-slate-400 mb-1"><span>Z-Axis</span><span id="accel-z" class="font-mono text-cyan-300">0.98g</span></div>
+                  <div class="h-1.5 bg-slate-800 rounded-full overflow-hidden"><div id="accel-z-bar" class="h-full bg-cyan-400 rounded-full transition-all duration-200" style="width: 78%"></div></div>
+                </div>
+              </div>
+
+              <!-- Orientation Readout -->
+              <div class="flex items-center justify-between glass-soft rounded-2xl p-3.5">
+                <div class="flex items-center gap-3">
+                  <div id="tilt-indicator" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-500/20 border border-cyan-500/30 flex items-center justify-center transition-transform duration-300">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-cyan-300"></i>
+                  </div>
+                  <div>
+                    <div class="text-xs font-semibold text-white" id="tilt-label">Hand Level (Rest)</div>
+                    <div class="text-[11px] text-slate-400 font-mono" id="tilt-angles">Pitch: +4° · Roll: -7°</div>
+                  </div>
+                </div>
+                <button id="btn-test-impact" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-medium transition">
+                  Test Impact
+                </button>
+              </div>
+
+              <!-- Free-fall Toggle -->
+              <div class="flex items-center justify-between pt-1">
+                <div>
+                  <div class="text-xs font-medium text-slate-200">Free-Fall / Hard Impact Guard</div>
+                  <div class="text-[11px] text-slate-400">Uses SC7A20H hardware interrupt (&gt;3.2g spike)</div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="toggle-fall" type="checkbox" checked class="sr-only peer" />
+                  <div class="w-10 h-5 bg-slate-700 peer-checked:bg-teal-500 rounded-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Shake / Tap Gesture Controller (FDD3 / 0x21 / 0x17) -->
+            <div class="glass rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <i data-lucide="hand" class="w-4 h-4 text-violet-400"></i>
+                    Gesture &amp; Shake Shutter
+                  </h4>
+                  <p class="text-[11px] text-slate-400">BLE <span class="font-mono text-violet-300">enableShutter(0x21)</span> + <span class="font-mono text-violet-300">FDD3 (type=3/0x17)</span></p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="toggle-shutter" type="checkbox" checked class="sr-only peer" />
+                  <div class="w-10 h-5 bg-slate-700 peer-checked:bg-violet-500 rounded-full after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                </label>
+              </div>
+
+              <!-- Gesture Action Mapping -->
+              <div class="space-y-2">
+                <label class="text-xs text-slate-400 font-medium">Trigger Action on Shake / Double-Tap</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button data-gesture-action="Camera Shutter" class="gesture-action-btn px-3 py-2 rounded-xl border border-violet-500/40 bg-violet-500/15 text-violet-200 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>Camera Shutter
+                  </button>
+                  <button data-gesture-action="Play / Pause Media" class="gesture-action-btn px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-300 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>Media Toggle
+                  </button>
+                  <button data-gesture-action="Bookmark Event" class="gesture-action-btn px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-300 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>Bookmark Event
+                  </button>
+                  <button data-gesture-action="Ring My Phone" class="gesture-action-btn px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-300 text-xs font-medium flex items-center gap-2">
+                    <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i>Find Phone
+                  </button>
+                </div>
+              </div>
+
+              <!-- Simulate Trigger Button & Log -->
+              <div class="flex items-center gap-2">
+                <button id="btn-sim-gesture" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white text-xs font-semibold transition active:scale-95 flex items-center justify-center gap-2">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  Simulate FDD3 Gesture Frame
+                </button>
+              </div>
+
+              <div class="glass-soft rounded-xl p-3">
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+                  <span>Recent Gesture Events</span>
+                  <span id="gesture-count" class="font-mono text-violet-300">0 fired</span>
+                </div>
+                <div id="gesture-log" class="text-[11px] font-mono text-slate-400 space-y-1 max-h-24 overflow-y-auto">
+                  <div>Waiting for shake or tap trigger…</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- HX3918 Optical Wear Quality Check -->
+            <div class="glass rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <i data-lucide="scan-eye" class="w-4 h-4 text-teal-400"></i>
+                    Optical Wear &amp; Signal Quality
+                  </h4>
+                  <p class="text-[11px] text-slate-400">Detects ring rotation drift on the HX3918 photodiode</p>
+                </div>
+                <span id="snr-badge" class="font-mono text-xs text-teal-300 font-semibold">SNR 24.8 dB</span>
+              </div>
+              <div class="space-y-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-400">Green LED Contact</span>
+                  <span id="wear-green" class="font-mono text-emerald-300">94%</span>
+                </div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="wear-green-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all" style="width: 94%"></div></div>
+                <div class="flex justify-between text-xs pt-1">
+                  <span class="text-slate-400">Red / IR SpO₂ Perfusion</span>
+                  <span id="wear-ir" class="font-mono text-cyan-300">88%</span>
+                </div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="wear-ir-bar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-300 rounded-full transition-all" style="width: 88%"></div></div>
+              </div>
+              <div class="flex items-center justify-between glass-soft rounded-xl p-3 text-xs">
+                <span class="text-slate-300">Simulate rotated ring warning</span>
+                <button id="btn-toggle-fit" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-medium">Toggle Slip</button>
+              </div>
+            </div>
+
+            <!-- Interactive PPG Breathing Pacer -->
+            <div class="glass rounded-3xl p-5 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="text-sm font-semibold text-white flex items-center gap-2">
+                    <i data-lucide="wind" class="w-4 h-4 text-emerald-400"></i>
+                    Live Breath Pacer &amp; Biofeedback
+                  </h4>
+                  <p class="text-[11px] text-slate-400">Sync respiration rate to boost HRV in real time</p>
+                </div>
+                <select id="breath-mode" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-200">
+                  <option value="box">Box (4-4-4-4)</option>
+                  <option value="478">Relax (4-7-8)</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-center py-5">
+                <div id="breath-orb" class="breath-orb w-28 h-28 rounded-full border border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 flex flex-col items-center justify-center text-center shadow-lg shadow-emerald-500/10">
+                  <span id="breath-phase" class="text-xs font-bold text-emerald-200 uppercase tracking-wider">Ready</span>
+                  <span id="breath-count" class="text-2xl font-extrabold text-white tabular-nums mt-0.5">--</span>
+                </div>
+              </div>
+              <button id="btn-breath-toggle" class="w-full py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition">
+                Start Guided Session
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: SLEEP & WORKOUTS ==================== -->
+        <section id="tab-sleep" class="tab-panel hidden space-y-5">
+
+          <!-- Sleep Tracker with Night-Shift Window Fix -->
+          <div class="glass rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                  <i data-lucide="moon" class="w-4 h-4 text-violet-400"></i>
+                  Sleep Architecture (Custom Anchor Fix)
+                </h3>
+                <p class="text-[11px] text-slate-400">Fixes Da Rings' hardcoded overnight window so night-shift &amp; nap schedules track accurately</p>
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-400">Anchor:</span>
+                <select id="sleep-window" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 text-xs">
+                  <option value="standard">Standard (10 PM – 8 AM)</option>
+                  <option value="nightshift">Night Shift (8 AM – 5 PM)</option>
+                  <option value="split">Split / Biphasic</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Score & Metrics -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="glass-soft rounded-2xl p-3">
+                <div class="text-[11px] text-slate-400">Sleep Score</div>
+                <div id="sleep-score" class="text-2xl font-bold text-violet-300 tabular-nums mt-0.5">82</div>
+                <div class="text-[10px] text-slate-400">incl. awake time</div>
+              </div>
+              <div class="glass-soft rounded-2xl p-3">
+                <div class="text-[11px] text-slate-400">Total Asleep</div>
+                <div id="sleep-total" class="text-2xl font-bold text-white tabular-nums mt-0.5">7h 18m</div>
+                <div id="sleep-eff" class="text-[10px] text-emerald-300">91% efficiency</div>
+              </div>
+              <div class="glass-soft rounded-2xl p-3">
+                <div class="text-[11px] text-slate-400">Avg Sleep HR</div>
+                <div id="sleep-hr" class="text-2xl font-bold text-rose-300 tabular-nums mt-0.5">56</div>
+                <div class="text-[10px] text-slate-400">bpm resting dip</div>
+              </div>
+              <div class="glass-soft rounded-2xl p-3">
+                <div class="text-[11px] text-slate-400">Avg Sleep HRV</div>
+                <div id="sleep-hrv" class="text-2xl font-bold text-cyan-300 tabular-nums mt-0.5">64</div>
+                <div class="text-[10px] text-slate-400">ms recovery</div>
+              </div>
+            </div>
+
+            <!-- Stage Bar -->
+            <div>
+              <div class="flex h-6 rounded-xl overflow-hidden border border-slate-800/80" id="sleep-stage-bar">
+                <div style="width: 9%" class="bg-amber-400/90" title="Awake"></div>
+                <div style="width: 24%" class="bg-violet-500" title="REM"></div>
+                <div style="width: 47%" class="bg-sky-500" title="Light"></div>
+                <div style="width: 20%" class="bg-indigo-600" title="Deep"></div>
+              </div>
+              <div class="flex flex-wrap gap-4 mt-2.5 text-[11px] text-slate-300">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400/90"></span>Awake <b id="lbl-awake">9%</b></span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>REM <b id="lbl-rem">24%</b></span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Light <b id="lbl-light">47%</b></span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600"></span>Deep <b id="lbl-deep">20%</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 30-Min Step Chart + 24 Sport Modes -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 glass rounded-3xl p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">30-Minute Activity Buckets</h3>
+                  <p class="text-[11px] text-slate-400">Matches Da Rings' step sync interval with local persistence backup</p>
+                </div>
+                <span class="text-[11px] font-mono text-teal-300">Auto-saved</span>
+              </div>
+              <div class="relative h-56 w-full">
+                <canvas id="steps-bar-chart"></canvas>
+              </div>
+            </div>
+
+            <!-- Live Workout Session (24 modes) -->
+            <div class="lg:col-span-5 glass rounded-3xl p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-sm font-semibold text-white">Live Sport Session</h3>
+                  <span class="text-[11px] text-slate-400">24 modes (5 GPS)</span>
+                </div>
+                <select id="sport-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 mb-3">
+                  <optgroup label="Phone-GPS Modes (5)">
+                    <option value="Outdoor Run (GPS)">Outdoor Run (GPS)</option>
+                    <option value="Outdoor Walk (GPS)">Outdoor Walk (GPS)</option>
+                    <option value="Cycling (GPS)">Cycling (GPS)</option>
+                    <option value="Trail Hike (GPS)">Trail Hike (GPS)</option>
+                    <option value="Rowing Outdoor (GPS)">Rowing Outdoor (GPS)</option>
+                  </optgroup>
+                  <optgroup label="Standard Ring Modes (19)">
+                    <option value="Treadmill Run">Treadmill Run</option>
+                    <option value="Indoor Cycling">Indoor Cycling</option>
+                    <option value="Strength Training">Strength Training</option>
+                    <option value="HIIT">HIIT</option>
+                    <option value="Yoga">Yoga</option>
+                    <option value="Pilates">Pilates</option>
+                    <option value="Swimming">Swimming</option>
+                    <option value="Jump Rope">Jump Rope</option>
+                    <option value="Elliptical">Elliptical</option>
+                    <option value="Stair Climber">Stair Climber</option>
+                    <option value="Boxing">Boxing</option>
+                    <option value="Basketball">Basketball</option>
+                    <option value="Soccer">Soccer</option>
+                    <option value="Tennis">Tennis</option>
+                    <option value="Badminton">Badminton</option>
+                    <option value="Dance">Dance</option>
+                    <option value="Stretching">Stretching</option>
+                    <option value="Meditation">Meditation</option>
+                    <option value="Free Training">Free Training</option>
+                  </optgroup>
+                </select>
+
+                <div class="glass-soft rounded-2xl p-4 text-center">
+                  <div id="workout-timer" class="text-3xl font-extrabold font-mono text-white tabular-nums">00:00:00</div>
+                  <div class="grid grid-cols-3 gap-2 mt-3 text-[11px]">
+                    <div><div class="text-slate-400">Cal</div><div id="wo-cal" class="font-bold text-amber-300 tabular-nums">0</div></div>
+                    <div><div class="text-slate-400">Steps</div><div id="wo-steps" class="font-bold text-teal-300 tabular-nums">0</div></div>
+                    <div><div class="text-slate-400">Avg HR</div><div id="wo-hr" class="font-bold text-rose-300 tabular-nums">--</div></div>
+                  </div>
+                </div>
+              </div>
+
+              <button id="btn-workout-toggle" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-semibold text-xs transition active:scale-95">
+                Start Live Workout
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: AUTO REPORTS ==================== -->
+        <section id="tab-reports" class="tab-panel hidden space-y-5">
+          <!-- Summary Metrics -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="glass rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400">Samples Logged</div>
+              <div id="rep-count" class="text-2xl font-bold text-white tabular-nums mt-0.5">0</div>
+              <div class="text-[10px] text-teal-300">auto-recorded live</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400">HR Min / Avg / Max</div>
+              <div id="rep-hr-range" class="text-xl font-bold text-rose-300 tabular-nums mt-1">--</div>
+              <div class="text-[10px] text-slate-400">beats per minute</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400">Avg SpO₂</div>
+              <div id="rep-spo2-avg" class="text-2xl font-bold text-cyan-300 tabular-nums mt-0.5">--%</div>
+              <div class="text-[10px] text-slate-400">blood oxygen</div>
+            </div>
+            <div class="glass rounded-2xl p-4">
+              <div class="text-[11px] text-slate-400">Avg HRV</div>
+              <div id="rep-hrv-avg" class="text-2xl font-bold text-violet-300 tabular-nums mt-0.5">-- ms</div>
+              <div class="text-[10px] text-slate-400">RMSSD recovery</div>
+            </div>
+          </div>
+
+          <!-- Table Card -->
+          <div class="glass rounded-3xl overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-semibold text-white">Live Rolling Telemetry Report</h3>
+                <p class="text-[11px] text-slate-400">Every automatic reading is logged here — export anytime with zero cloud lock-in</p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/30 text-teal-200 text-xs font-medium transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>Export CSV
+                </button>
+                <button id="btn-export-json" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium transition">
+                  <i data-lucide="file-json" class="w-3.5 h-3.5"></i>Export JSON
+                </button>
+                <button id="btn-clear-logs" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-medium transition">
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-96 overflow-y-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="sticky top-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 text-slate-400">
+                  <tr>
+                    <th class="px-4 py-2.5 font-medium">Time</th>
+                    <th class="px-4 py-2.5 font-medium">HR</th>
+                    <th class="px-4 py-2.5 font-medium">SpO₂</th>
+                    <th class="px-4 py-2.5 font-medium">HRV</th>
+                    <th class="px-4 py-2.5 font-medium">Temp Δ</th>
+                    <th class="px-4 py-2.5 font-medium">Resp</th>
+                    <th class="px-4 py-2.5 font-medium">Stress</th>
+                    <th class="px-4 py-2.5 font-medium">Steps</th>
+                    <th class="px-4 py-2.5 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="report-tbody" class="divide-y divide-slate-800/60 font-mono text-[11px]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: DEVICE & BLE LAB ==================== -->
+        <section id="tab-device" class="tab-panel hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+            <!-- Hardware Profile Card -->
+            <div class="lg:col-span-5 glass rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">VRing Hardware Profile</h3>
+                  <p class="text-[11px] text-slate-400">Verified Vring-3 / Vring-7 · Da Rings compatible</p>
+                </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono">BLE 5.2</span>
+              </div>
+
+              <div class="space-y-2.5 text-xs">
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">SoC / Radio</span><span class="font-mono text-slate-200">Zhongke AB2026B3</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">Optical PPG Sensor</span><span class="font-mono text-teal-300">TYHX HX3918</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">G-Sensor (3-Axis)</span><span class="font-mono text-cyan-300">Silan SC7A20H</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">Memory</span><span class="font-mono text-slate-200">120M ROM · 64KB RAM</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">Battery</span><span class="font-mono text-slate-200">18 mAh (3–5d active)</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">Water Resistance</span><span class="font-mono text-slate-200">IP68 / 5ATM · 2.9g</span></div>
+                <div class="flex justify-between py-1.5 border-b border-slate-800/70"><span class="text-slate-400">GATT Service</span><span class="font-mono text-violet-300">0xFDDA</span></div>
+                <div class="flex justify-between py-1.5"><span class="text-slate-400">Characteristics</span><span class="font-mono text-violet-300">FDD1 / FDD2 / FDD3</span></div>
+              </div>
+
+              <div class="glass-soft rounded-xl p-3 text-[11px] text-slate-400 leading-relaxed">
+                <b class="text-slate-200">Wellness Notice:</b> VRing metrics are for consumer fitness &amp; wellness reference only, not medical diagnosis. No onboard GPS, mic, speaker, vibration motor, ECG, or NFC chip is present.
+              </div>
+            </div>
+
+            <!-- Live BLE GATT Protocol Console -->
+            <div class="lg:col-span-7 glass rounded-3xl p-5 space-y-4 flex flex-col">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">BLE Packet Console (<span class="font-mono text-teal-300">FD DA 10</span>)</h3>
+                  <p class="text-[11px] text-slate-400">Inspect decoded frames &amp; trigger raw feature commands over Web Bluetooth</p>
+                </div>
+                <span id="ble-status-pill" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">SIMULATED</span>
+              </div>
+
+              <!-- Quick Command Buttons -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button data-cmd="HR" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-rose-300 transition">HR 0x09</button>
+                <button data-cmd="SPO2" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-cyan-300 transition">SpO₂ 0x0B</button>
+                <button data-cmd="HRV" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-violet-300 transition">HRV 0x10</button>
+                <button data-cmd="TEMP" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-amber-300 transition">Temp 0x16</button>
+                <button data-cmd="STRESS" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-emerald-300 transition">Stress 0x19</button>
+                <button data-cmd="SLEEP" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-indigo-300 transition">Sleep 0x0E</button>
+                <button data-cmd="SHUTTER" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-fuchsia-300 transition">Shutter 0x21</button>
+                <button data-cmd="KEEPALIVE" class="ble-cmd-btn px-2.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-mono text-teal-300 transition">KeepAlive</button>
+              </div>
+
+              <!-- Hex Stream Log -->
+              <div id="ble-console" class="flex-1 min-h-64 max-h-80 overflow-y-auto rounded-2xl bg-slate-950/90 border border-slate-800 p-3 font-mono text-[11px] space-y-1.5 text-slate-300"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800/90 bg-slate-950/92 backdrop-blur-xl px-2 py-2 flex items-center justify-around">
+    <button data-tab="live" class="mob-nav-btn mobile-nav-active flex flex-col items-center gap-0.5 text-[10px] font-medium px-2.5 py-1">
+      <i data-lucide="activity" class="w-4 h-4"></i>Live
+    </button>
+    <button data-tab="sensors" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-400 px-2.5 py-1">
+      <i data-lucide="cpu" class="w-4 h-4"></i>Sensors
+    </button>
+    <button data-tab="sleep" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-400 px-2.5 py-1">
+      <i data-lucide="moon-star" class="w-4 h-4"></i>Sleep
+    </button>
+    <button data-tab="reports" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-400 px-2.5 py-1">
+      <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>Reports
+    </button>
+    <button data-tab="device" class="mob-nav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-400 px-2.5 py-1">
+      <i data-lucide="bluetooth" class="w-4 h-4"></i>BLE
+    </button>
+  </nav>
+
+  <script>
+    // ==================== STATE ====================
+    const state = {
+      activeTab: 'live',
+      pollRateMs: 1000,
+      pollTimer: null,
+      keepAliveTimer: null,
+      keepAliveSec: 30,
+      bleConnected: false,
+      bleDevice: null,
+      bleWriteChar: null,
+      battery: 78,
+      hrThreshold: 115,
+      ringSlipped: false,
+      gestureAction: 'Camera Shutter',
+      gestureCount: 0,
+      workoutActive: false,
+      workoutSeconds: 0,
+      workoutTimer: null,
+      workoutCal: 0,
+      workoutSteps: 0,
+      workoutHrSum: 0,
+      workoutHrCount: 0,
+      breathActive: false,
+      breathTimer: null,
+      // Current live vitals
+      hr: 72,
+      spo2: 98,
+      hrv: 58,
+      tempDelta: 0.1,
+      respRate: 14.2,
+      stress: 28,
+      steps: 6428,
+      calories: 312,
+      sedentaryMin: 22,
+      accel: { x: 0.08, y: 0.12, z: 0.98 },
+      // History
+      trendLabels: [],
+      trendHr: [],
+      trendSpo2: [],
+      logs: [],
+      stepBuckets: [120, 45, 0, 0, 0, 0, 310, 820, 1240, 650, 480, 390, 510, 740, 620, 503],
+      stepLabels: ['00:00','01:30','03:00','04:30','06:00','07:30','08:30','09:30','10:30','11:30','12:30','13:30','14:30','15:30','16:30','17:30']
+    };
+
+    const SLEEP_PROFILES = {
+      standard: { score: 82, total: '7h 18m', eff: '91% efficiency', hr: 56, hrv: 64, awake: 9, rem: 24, light: 47, deep: 20 },
+      nightshift: { score: 79, total: '6h 54m', eff: '88% efficiency', hr: 58, hrv: 61, awake: 12, rem: 22, light: 48, deep: 18 },
+      split: { score: 75, total: '6h 40m', eff: '85% efficiency', hr: 59, hrv: 57, awake: 14, rem: 21, light: 49, deep: 16 }
+    };
+
+    const TAB_TITLES = {
+      live: 'Live Telemetry',
+      sensors: 'Hardware Sensors Lab',
+      sleep: 'Sleep & Workouts',
+      reports: 'Auto Reports',
+      device: 'Device & BLE Lab'
+    };
+
+    // ==================== HELPERS ====================
+    function showToast(msg, tone = 'teal') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        teal: 'border-teal-500/40 bg-slate-900/95 text-teal-200',
+        rose: 'border-rose-500/50 bg-rose-950/90 text-rose-200',
+        violet: 'border-violet-500/40 bg-slate-900/95 text-violet-200',
+        amber: 'border-amber-500/40 bg-slate-900/95 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-3.5 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[tone] || colors.teal}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function timeStr() {
+      return new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function toHex(n) {
+      return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+    }
+
+    function logBlePacket(dir, label, bytes) {
+      const consoleEl = document.getElementById('ble-console');
+      if (!consoleEl) return;
+      const line = document.createElement('div');
+      const dirColor = dir === 'TX' ? 'text-cyan-400' : dir === 'RX' ? 'text-teal-300' : 'text-fuchsia-300';
+      line.innerHTML = `<span class="text-slate-500">[${timeStr()}]</span> <span class="${dirColor} font-semibold">${dir}</span> <span class="text-slate-200">${bytes}</span> <span class="text-slate-500">// ${label}</span>`;
+      consoleEl.prepend(line);
+      while (consoleEl.children.length > 60) consoleEl.lastChild.remove();
+    }
+
+    function computeReadiness() {
+      const hrvScore = Math.min(100, (state.hrv / 75) * 100);
+      const spo2Score = state.spo2 >= 97 ? 95 : state.spo2 >= 95 ? 82 : 60;
+      const stressPenalty = state.stress * 0.45;
+      const raw = Math.round(0.45 * hrvScore + 0.35 * spo2Score + 20 - stressPenalty + 10);
+      return Math.max(35, Math.min(99, raw));
+    }
+
+    // ==================== CHARTS ====================
+    let liveTrendChart = null;
+    let stepsBarChart = null;
+
+    function initCharts() {
+      const now = Date.now();
+      for (let i = 19; i >= 0; i--) {
+        const d = new Date(now - i * 2000);
+        state.trendLabels.push(d.toLocaleTimeString([], { hour12: false, minute: '2-digit', second: '2-digit' }));
+        state.trendHr.push(70 + Math.round(Math.sin(i * 0.5) * 3));
+        state.trendSpo2.push(98);
+      }
+
+      const ctxTrend = document.getElementById('live-trend-chart').getContext('2d');
+      liveTrendChart = new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+          labels: state.trendLabels,
+          datasets: [
+            {
+              label: 'HR (BPM)',
+              data: state.trendHr,
+              borderColor: '#FB7185',
+              backgroundColor: 'rgba(251, 113, 133, 0.12)',
+              borderWidth: 2.2,
+              tension: 0.38,
+              pointRadius: 0,
+              fill: true,
+              yAxisID: 'y'
+            },
+            {
+              label: 'SpO₂ (%)',
+              data: state.trendSpo2,
+              borderColor: '#22D3EE',
+              backgroundColor: 'rgba(34, 211, 238, 0.06)',
+              borderWidth: 2,
+              tension: 0.38,
+              pointRadius: 0,
+              fill: false,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 240 },
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(148, 163, 184, 0.07)' },
+              ticks: { color: '#64748B', maxTicksLimit: 6, font: { size: 10, family: 'JetBrains Mono' } }
+            },
+            y: {
+              position: 'left',
+              min: 50,
+              max: 145,
+              grid: { color: 'rgba(148, 163, 184, 0.07)' },
+              ticks: { color: '#FDA4AF', font: { size: 10, family: 'JetBrains Mono' } }
+            },
+            y1: {
+              position: 'right',
+              min: 90,
+              max: 100,
+              grid: { drawOnChartArea: false },
+              ticks: { color: '#67E8F9', font: { size: 10, family: 'JetBrains Mono' } }
+            }
+          }
+        }
+      });
+
+      const ctxSteps = document.getElementById('steps-bar-chart').getContext('2d');
+      stepsBarChart = new Chart(ctxSteps, {
+        type: 'bar',
+        data: {
+          labels: state.stepLabels,
+          datasets: [{
+            label: 'Steps',
+            data: state.stepBuckets,
+            backgroundColor: 'rgba(45, 212, 191, 0.72)',
+            hoverBackgroundColor: '#5EEAD4',
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#64748B', maxTicksLimit: 8, font: { size: 10, family: 'JetBrains Mono' } }
+            },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: { color: '#64748B', font: { size: 10, family: 'JetBrains Mono' } }
+            }
+          }
+        }
+      });
+    }
+
+    // ==================== PPG WAVEFORM ====================
+    let ppgPhase = 0;
+    function startPpgCanvas() {
+      const canvas = document.getElementById('ppg-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function draw() {
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w > 0 && h > 0) {
+          if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+
+          // Grid lines
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, h * 0.5);
+          ctx.lineTo(w, h * 0.5);
+          ctx.stroke();
+
+          // Optical pulse wave
+          const speed = (state.hr / 60) * 0.14;
+          ppgPhase += state.pollRateMs === 0 ? 0.02 : speed;
+          const noiseAmp = state.ringSlipped ? 6.5 : 0.9;
+
+          ctx.strokeStyle = state.ringSlipped ? '#FBBF24' : '#2DD4BF';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = state.ringSlipped ? 'rgba(251, 191, 36, 0.6)' : 'rgba(45, 212, 191, 0.65)';
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          for (let x = 0; x < w; x++) {
+            const t = (x / w) * 14 + ppgPhase;
+            const mod = t % 2.8;
+            // Realistic dicrotic PPG shape
+            const systolic = Math.exp(-Math.pow((mod - 0.55) / 0.22, 2)) * 0.85;
+            const dicrotic = Math.exp(-Math.pow((mod - 1.15) / 0.30, 2)) * 0.32;
+            const jitter = (Math.sin(x * 0.7 + ppgPhase * 4) * noiseAmp) / h;
+            const y = h * 0.78 - (systolic + dicrotic) * (h * 0.56) + jitter * h;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    // ==================== LIVE TELEMETRY TICK ====================
+    function sampleTelemetry(forced) {
+      if (!state.bleConnected || forced) {
+        const workoutBoost = state.workoutActive ? 28 : 0;
+        const targetHr = 70 + workoutBoost + Math.sin(Date.now() / 12000) * 5;
+        state.hr = Math.round(Math.max(52, Math.min(168, targetHr + (Math.random() - 0.5) * 6)));
+        state.spo2 = Math.max(94, Math.min(100, Math.round(98 + (Math.random() - 0.45) * 2)));
+        state.hrv = Math.max(22, Math.min(98, Math.round((state.workoutActive ? 38 : 60) + (Math.random() - 0.5) * 10)));
+        state.tempDelta = Number((0.1 + Math.sin(Date.now() / 40000) * 0.25 + (Math.random() - 0.5) * 0.08).toFixed(1));
+        state.respRate = Number(((state.workoutActive ? 21 : 14) + (Math.random() - 0.5) * 1.4).toFixed(1));
+        state.stress = Math.max(12, Math.min(92, Math.round((state.workoutActive ? 62 : 28) + (Math.random() - 0.5) * 10)));
+
+        // Accelerometer
+        const scale = state.workoutActive ? 0.55 : 0.09;
+        state.accel.x = Number(((Math.random() - 0.5) * 2 * scale).toFixed(2));
+        state.accel.y = Number(((Math.random() - 0.5) * 2 * scale).toFixed(2));
+        state.accel.z = Number((0.96 + (Math.random() - 0.5) * scale).toFixed(2));
+
+        // Steps increment slightly when active
+        if (state.workoutActive || Math.random() > 0.65) {
+          const ds = state.workoutActive ? 3 : 1;
+          state.steps += ds;
+          state.calories = Math.round(state.steps * 0.048);
+          state.stepBuckets[state.stepBuckets.length - 1] += ds;
+        }
+      }
+
+      updateUi();
+
+      // Log into rolling report table
+      const status = state.hr >= state.hrThreshold ? 'HIGH HR' : state.ringSlipped ? 'POOR FIT' : 'OK';
+      const entry = {
+        time: timeStr(),
+        hr: state.hr,
+        spo2: state.spo2,
+        hrv: state.hrv,
+        temp: (state.tempDelta >= 0 ? '+' : '') + state.tempDelta.toFixed(1),
+        resp: state.respRate.toFixed(1),
+        stress: state.stress,
+        steps: state.steps,
+        status
+      };
+      state.logs.unshift(entry);
+      if (state.logs.length > 200) state.logs.pop();
+      renderReportsTable();
+
+      // Update BLE Packet Log with real Moyoung frame structure
+      logBlePacket('RX', `HR=${state.hr} SpO2=${state.spo2} HRV=${state.hrv}`, `FD DA 10 06 01 09 ${toHex(state.hr)} ${toHex(state.spo2)} ${toHex(state.hrv)}`);
+
+      // Alert check
+      if (state.hr >= state.hrThreshold) {
+        const banner = document.getElementById('alert-banner');
+        document.getElementById('alert-banner-text').textContent = `Elevated heart rate alert: ${state.hr} BPM (threshold ${state.hrThreshold} BPM).`;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function updateUi() {
+      document.getElementById('hero-hr').textContent = state.hr;
+      const zoneEl = document.getElementById('hero-hr-zone');
+      if (state.hr < 65) { zoneEl.textContent = 'Recovery · Low'; zoneEl.className = 'mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300'; }
+      else if (state.hr < 95) { zoneEl.textContent = 'Rest · Zone 1'; zoneEl.className = 'mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300'; }
+      else if (state.hr < 120) { zoneEl.textContent = 'Active · Zone 2'; zoneEl.className = 'mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300'; }
+      else { zoneEl.textContent = 'Peak · High Strain'; zoneEl.className = 'mt-2 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300'; }
+
+      document.getElementById('stat-spo2').textContent = state.spo2;
+      document.getElementById('stat-spo2-sub').textContent = state.spo2 >= 96 ? 'Optimal saturation' : 'Mild dip — check fit';
+      document.getElementById('stat-hrv').textContent = state.hrv;
+      document.getElementById('stat-hrv-sub').textContent = state.hrv >= 55 ? 'Balanced recovery' : 'Elevated load';
+      document.getElementById('stat-temp').textContent = (state.tempDelta >= 0 ? '+' : '') + state.tempDelta.toFixed(1);
+      document.getElementById('stat-resp').textContent = state.respRate.toFixed(1);
+      document.getElementById('stat-stress').textContent = state.stress;
+      const stSub = document.getElementById('stat-stress-sub');
+      stSub.textContent = state.stress < 40 ? 'Relaxed state' : state.stress < 68 ? 'Moderate load' : 'High stress';
+      stSub.className = `text-[11px] mt-1 ${state.stress < 40 ? 'text-emerald-300' : state.stress < 68 ? 'text-amber-300' : 'text-rose-300'}`;
+
+      const readiness = computeReadiness();
+      document.getElementById('stat-readiness').textContent = readiness;
+      document.getElementById('stat-readiness-sub').textContent = readiness >= 80 ? 'Ready for strain' : readiness >= 65 ? 'Moderate pacing' : 'Prioritize recovery';
+
+      document.getElementById('today-steps').textContent = state.steps.toLocaleString();
+      document.getElementById('today-steps-bar').style.width = Math.min(100, (state.steps / 10000) * 100) + '%';
+      document.getElementById('today-cal').textContent = state.calories.toLocaleString();
+      document.getElementById('today-dist').textContent = (state.steps * 0.00074).toFixed(2);
+      document.getElementById('last-sync-time').textContent = `Sync: ${timeStr()}`;
+
+      // Wear pill
+      const wearPill = document.getElementById('wear-pill');
+      if (state.ringSlipped) {
+        wearPill.className = 'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        wearPill.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3"></i>Adjust Ring';
+        document.getElementById('wear-green').textContent = '52%';
+        document.getElementById('wear-green-bar').style.width = '52%';
+        document.getElementById('wear-ir').textContent = '46%';
+        document.getElementById('wear-ir-bar').style.width = '46%';
+        document.getElementById('snr-badge').textContent = 'SNR 11.4 dB';
+      } else {
+        wearPill.className = 'inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        wearPill.innerHTML = '<i data-lucide="check-circle-2" class="w-3 h-3"></i>Good Fit';
+        document.getElementById('wear-green').textContent = '94%';
+        document.getElementById('wear-green-bar').style.width = '94%';
+        document.getElementById('wear-ir').textContent = '88%';
+        document.getElementById('wear-ir-bar').style.width = '88%';
+        document.getElementById('snr-badge').textContent = 'SNR 24.8 dB';
+      }
+
+      // Accelerometer UI
+      document.getElementById('accel-x').textContent = `${state.accel.x >= 0 ? '+' : ''}${state.accel.x.toFixed(2)}g`;
+      document.getElementById('accel-y').textContent = `${state.accel.y >= 0 ? '+' : ''}${state.accel.y.toFixed(2)}g`;
+      document.getElementById('accel-z').textContent = `${state.accel.z >= 0 ? '+' : ''}${state.accel.z.toFixed(2)}g`;
+      document.getElementById('accel-x-bar').style.width = Math.min(100, Math.max(5, 50 + state.accel.x * 45)) + '%';
+      document.getElementById('accel-y-bar').style.width = Math.min(100, Math.max(5, 50 + state.accel.y * 45)) + '%';
+      document.getElementById('accel-z-bar').style.width = Math.min(100, Math.max(5, 50 + state.accel.z * 35)) + '%';
+
+      const pitch = Math.round(Math.atan2(state.accel.x, state.accel.z) * (180 / Math.PI));
+      const roll = Math.round(Math.atan2(state.accel.y, state.accel.z) * (180 / Math.PI));
+      document.getElementById('tilt-angles').textContent = `Pitch: ${pitch >= 0 ? '+' : ''}${pitch}° · Roll: ${roll >= 0 ? '+' : ''}${roll}°`;
+      document.getElementById('tilt-label').textContent = Math.abs(pitch) > 25 || Math.abs(roll) > 25 ? 'Active Hand Motion' : 'Hand Level (Rest)';
+      document.getElementById('tilt-indicator').style.transform = `rotate(${roll * 1.4}deg)`;
+
+      // Push to Chart.js
+      if (liveTrendChart) {
+        state.trendLabels.push(timeStr());
+        state.trendHr.push(state.hr);
+        state.trendSpo2.push(state.spo2);
+        if (state.trendLabels.length > 24) {
+          state.trendLabels.shift();
+          state.trendHr.shift();
+          state.trendSpo2.shift();
+        }
+        liveTrendChart.update('none');
+      }
+      if (stepsBarChart) stepsBarChart.update('none');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderReportsTable() {
+      const tbody = document.getElementById('report-tbody');
+      document.getElementById('rep-count').textContent = state.logs.length;
+
+      if (state.logs.length > 0) {
+        const hrs = state.logs.map(l => l.hr);
+        const minHr = Math.min(...hrs);
+        const maxHr = Math.max(...hrs);
+        const avgHr = Math.round(hrs.reduce((a, b) => a + b, 0) / hrs.length);
+        const avgSpo2 = (state.logs.reduce((a, b) => a + b.spo2, 0) / state.logs.length).toFixed(1);
+        const avgHrv = Math.round(state.logs.reduce((a, b) => a + b.hrv, 0) / state.logs.length);
+        document.getElementById('rep-hr-range').textContent = `${minHr} / ${avgHr} / ${maxHr}`;
+        document.getElementById('rep-spo2-avg').textContent = `${avgSpo2}%`;
+        document.getElementById('rep-hrv-avg').textContent = `${avgHrv} ms`;
+      } else {
+        document.getElementById('rep-hr-range').textContent = '--';
+        document.getElementById('rep-spo2-avg').textContent = '--%';
+        document.getElementById('rep-hrv-avg').textContent = '-- ms';
+      }
+
+      tbody.innerHTML = state.logs.slice(0, 40).map(row => {
+        const badgeCls = row.status === 'OK'
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : row.status === 'HIGH HR'
+          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+          : 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        return `
+          <tr class="hover:bg-slate-800/35">
+            <td class="px-4 py-2 text-slate-400">${row.time}</td>
+            <td class="px-4 py-2 text-rose-300 font-semibold">${row.hr}</td>
+            <td class="px-4 py-2 text-cyan-300">${row.spo2}%</td>
+            <td class="px-4 py-2 text-violet-300">${row.hrv}</td>
+            <td class="px-4 py-2 text-amber-300">${row.temp}°C</td>
+            <td class="px-4 py-2 text-emerald-300">${row.resp}</td>
+            <td class="px-4 py-2 text-slate-200">${row.stress}</td>
+            <td class="px-4 py-2 text-teal-300">${row.steps}</td>
+            <td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] border ${badgeCls}">${row.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== POLLING & KEEP-ALIVE ====================
+    function setPollRate(ms) {
+      state.pollRateMs = ms;
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = null;
+
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        const active = Number(btn.dataset.rate) === ms;
+        btn.className = active
+          ? 'rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg bg-teal-500/20 text-teal-300 transition'
+          : 'rate-btn px-2 py-1 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-white transition';
+      });
+
+      const badge = document.getElementById('stream-badge');
+      if (ms > 0) {
+        state.pollTimer = setInterval(() => sampleTelemetry(false), ms);
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-teal-400 live-dot"></span>Streaming (${ms / 1000}s)`;
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30';
+      } else {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Paused`;
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+      }
+    }
+
+    function startKeepAlive() {
+      if (state.keepAliveTimer) clearInterval(state.keepAliveTimer);
+      state.keepAliveTimer = setInterval(() => {
+        state.keepAliveSec--;
+        if (state.keepAliveSec <= 0) {
+          state.keepAliveSec = 30;
+          sendBleCommand('KEEPALIVE', true);
+        }
+        document.getElementById('sidebar-keepalive').textContent = `${state.keepAliveSec}s`;
+      }, 1000);
+    }
+
+    // ==================== WEB BLUETOOTH (FDDA / FDD1 / FDD2 / FDD3) ====================
+    
+    // ==================== NATIVE ANDROID STUDIO BLE BRIDGE ====================
+    window.onNativeBleState = function(connected, name) {
+      state.bleConnected = Boolean(connected);
+      const btnText = document.getElementById('ble-btn-text');
+      const sideLabel = document.getElementById('sidebar-conn-label');
+      const pill = document.getElementById('ble-status-pill');
+      if (connected) {
+        if (btnText) btnText.textContent = name || 'VRing Live';
+        if (sideLabel) sideLabel.textContent = name || 'VRing Connected';
+        if (pill) pill.textContent = 'BLE NATIVE';
+        showToast('Connected via native Android BLE to ' + (name || 'VRing'), 'teal');
+      } else {
+        if (btnText) btnText.textContent = 'Pair VRing';
+        if (sideLabel) sideLabel.textContent = 'Live Simulator';
+        if (pill) pill.textContent = 'SIMULATED';
+        showToast('VRing disconnected — simulator active', 'amber');
+      }
+    };
+
+    window.onNativeBlePacket = function(source, hex, hr, spo2, hrv, isGesture) {
+      logBlePacket(isGesture ? 'EVT' : 'RX', 'Native ' + source, hex);
+      if (hr && hr > 30 && hr < 220) state.hr = hr;
+      if (spo2 && spo2 >= 70 && spo2 <= 100) state.spo2 = spo2;
+      if (hrv && hrv > 0 && hrv < 250) state.hrv = hrv;
+      if (isGesture) triggerGestureEvent();
+      updateUi();
+    };
+
+    window.onNativeBleToast = function(msg, tone) {
+      showToast(msg, tone || 'teal');
+    };
+
+    async function connectWebBluetooth() {
+      if (window.AndroidBle) { window.AndroidBle.startScanAndConnect(); return; }
+      if (!navigator.bluetooth) {
+        showToast('Web Bluetooth needs Chrome on Android/Desktop — running Live Simulator.', 'amber');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: ['0000fdda-0000-1000-8000-00805f9b34fb'] }],
+          optionalServices: ['0000fdda-0000-1000-8000-00805f9b34fb', '0000fdd0-0000-1000-8000-00805f9b34fb']
+        });
+        showToast(`Connecting to ${device.name || 'VRing'}…`, 'teal');
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService('0000fdda-0000-1000-8000-00805f9b34fb');
+        const notifyChar = await service.getCharacteristic('0000fdd1-0000-1000-8000-00805f9b34fb');
+        const writeChar = await service.getCharacteristic('0000fdd2-0000-1000-8000-00805f9b34fb');
+        let gestureChar = null;
+        try { gestureChar = await service.getCharacteristic('0000fdd3-0000-1000-8000-00805f9b34fb'); } catch (_) {}
+
+        await notifyChar.startNotifications();
+        notifyChar.addEventListener('characteristicvaluechanged', e => {
+          const bytes = new Uint8Array(e.target.value.buffer);
+          const hex = Array.from(bytes).map(toHex).join(' ');
+          logBlePacket('RX', 'Notify FDD1', hex);
+          // Decode live HR frame: FD DA 10 <len> 01 09 <hr>
+          if (bytes.length >= 7 && bytes[0] === 0xFD && bytes[1] === 0xDA && bytes[4] === 0x01 && bytes[5] === 0x09 && bytes[6] > 30) {
+            state.hr = bytes[6];
+            updateUi();
+          }
+        });
+
+        if (gestureChar) {
+          await gestureChar.startNotifications();
+          gestureChar.addEventListener('characteristicvaluechanged', e => {
+            const bytes = new Uint8Array(e.target.value.buffer);
+            const hex = Array.from(bytes).map(toHex).join(' ');
+            logBlePacket('EVT', 'Gesture FDD3', hex);
+            if (bytes.length >= 6 && bytes[4] === 0x03 && bytes[5] === 0x17) {
+              triggerGestureEvent();
+            }
+          });
+        }
+
+        state.bleConnected = true;
+        state.bleDevice = device;
+        state.bleWriteChar = writeChar;
+        document.getElementById('ble-btn-text').textContent = device.name || 'VRing Live';
+        document.getElementById('sidebar-conn-label').textContent = device.name || 'VRing Connected';
+        document.getElementById('ble-status-pill').textContent = 'BLE LIVE';
+        showToast(`Connected to ${device.name || 'VRing'}! Real-time stream active.`, 'teal');
+      } catch (err) {
+        showToast('BLE pairing cancelled — staying in Live Simulator.', 'amber');
+      }
+    }
+
+    function sendBleCommand(cmd, silent = false) {
+      const map = {
+        HR: [0xFD, 0xDA, 0x10, 0x03, 0x01, 0x09, 0x01],
+        SPO2: [0xFD, 0xDA, 0x10, 0x03, 0x02, 0x0B, 0x01],
+        HRV: [0xFD, 0xDA, 0x10, 0x02, 0x02, 0x10],
+        TEMP: [0xFD, 0xDA, 0x10, 0x02, 0x02, 0x16],
+        STRESS: [0xFD, 0xDA, 0x10, 0x02, 0x02, 0x19],
+        SLEEP: [0xFD, 0xDA, 0x10, 0x02, 0x02, 0x0E],
+        SHUTTER: [0xFD, 0xDA, 0x10, 0x03, 0x01, 0x21, 0x01],
+        KEEPALIVE: [0xFD, 0xDA, 0x10, 0x04, 0x01, 0x30, 0x00, 0x00]
+      };
+      const frame = map[cmd];
+      if (!frame) return;
+      const hex = frame.map(toHex).join(' ');
+      logBlePacket('TX', cmd === 'KEEPALIVE' ? 'setTime keep-alive (30s)' : `Cmd ${cmd}`, hex);
+      if (window.AndroidBle && state.bleConnected) { window.AndroidBle.sendCommand(cmd); return; }
+      if (state.bleConnected && state.bleWriteChar) {
+        state.bleWriteChar.writeValueWithoutResponse(new Uint8Array(frame)).catch(() => {});
+      }
+      if (!silent) showToast(`Sent ${cmd} command over FDD2`, 'teal');
+    }
+
+    // ==================== GESTURE & BREATH PACER ====================
+    function triggerGestureEvent() {
+      state.gestureCount++;
+      document.getElementById('gesture-count').textContent = `${state.gestureCount} fired`;
+      const log = document.getElementById('gesture-log');
+      if (state.gestureCount === 1) log.innerHTML = '';
+      const entry = document.createElement('div');
+      entry.className = 'text-violet-300';
+      entry.textContent = `[${timeStr()}] FDD3 (03/17) -> ${state.gestureAction}`;
+      log.prepend(entry);
+      logBlePacket('EVT', `Gesture: ${state.gestureAction}`, 'FD DA 10 03 03 17 01');
+      showToast(`Gesture triggered: ${state.gestureAction}`, 'violet');
+    }
+
+    function toggleBreathPacer() {
+      const btn = document.getElementById('btn-breath-toggle');
+      const orb = document.getElementById('breath-orb');
+      const phaseEl = document.getElementById('breath-phase');
+      const countEl = document.getElementById('breath-count');
+
+      if (state.breathActive) {
+        clearInterval(state.breathTimer);
+        state.breathActive = false;
+        btn.textContent = 'Start Guided Session';
+        orb.style.transform = 'scale(1)';
+        phaseEl.textContent = 'Ready';
+        countEl.textContent = '--';
+        return;
+      }
+
+      const mode = document.getElementById('breath-mode').value;
+      const pattern = mode === 'box'
+        ? [{ label: 'Inhale', sec: 4, scale: 1.28 }, { label: 'Hold', sec: 4, scale: 1.28 }, { label: 'Exhale', sec: 4, scale: 0.92 }, { label: 'Hold', sec: 4, scale: 0.92 }]
+        : [{ label: 'Inhale', sec: 4, scale: 1.28 }, { label: 'Hold', sec: 7, scale: 1.28 }, { label: 'Exhale', sec: 8, scale: 0.92 }];
+
+      let idx = 0;
+      let rem = pattern[0].sec;
+      state.breathActive = true;
+      btn.textContent = 'Stop Session';
+
+      function step() {
+        const cur = pattern[idx];
+        phaseEl.textContent = cur.label;
+        countEl.textContent = rem;
+        orb.style.transform = `scale(${cur.scale})`;
+        rem--;
+        if (rem <= 0) {
+          idx = (idx + 1) % pattern.length;
+          rem = pattern[idx].sec;
+        }
+      }
+      step();
+      state.breathTimer = setInterval(step, 1000);
+    }
+
+    // ==================== SLEEP & WORKOUTS ====================
+    function applySleepProfile(key) {
+      const p = SLEEP_PROFILES[key] || SLEEP_PROFILES.standard;
+      document.getElementById('sleep-score').textContent = p.score;
+      document.getElementById('sleep-total').textContent = p.total;
+      document.getElementById('sleep-eff').textContent = p.eff;
+      document.getElementById('sleep-hr').textContent = p.hr;
+      document.getElementById('sleep-hrv').textContent = p.hrv;
+      const bar = document.getElementById('sleep-stage-bar');
+      bar.children[0].style.width = p.awake + '%';
+      bar.children[1].style.width = p.rem + '%';
+      bar.children[2].style.width = p.light + '%';
+      bar.children[3].style.width = p.deep + '%';
+      document.getElementById('lbl-awake').textContent = p.awake + '%';
+      document.getElementById('lbl-rem').textContent = p.rem + '%';
+      document.getElementById('lbl-light').textContent = p.light + '%';
+      document.getElementById('lbl-deep').textContent = p.deep + '%';
+    }
+
+    function toggleWorkout() {
+      const btn = document.getElementById('btn-workout-toggle');
+      const sport = document.getElementById('sport-select').value;
+      if (state.workoutActive) {
+        clearInterval(state.workoutTimer);
+        state.workoutActive = false;
+        btn.textContent = 'Start Live Workout';
+        btn.className = 'w-full py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-400 hover:to-cyan-400 text-slate-950 font-semibold text-xs transition active:scale-95';
+        showToast(`Saved ${sport} session (${Math.round(state.workoutCal)} kcal)`, 'teal');
+        return;
+      }
+      state.workoutActive = true;
+      state.workoutSeconds = 0;
+      state.workoutCal = 0;
+      state.workoutSteps = 0;
+      state.workoutHrSum = 0;
+      state.workoutHrCount = 0;
+      btn.textContent = `Stop ${sport}`;
+      btn.className = 'w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs transition active:scale-95';
+      showToast(`Started ${sport} — live HR elevated tracking on`, 'teal');
+
+      state.workoutTimer = setInterval(() => {
+        state.workoutSeconds++;
+        state.workoutCal += 0.16;
+        state.workoutSteps += 2;
+        state.workoutHrSum += state.hr;
+        state.workoutHrCount++;
+        const h = String(Math.floor(state.workoutSeconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((state.workoutSeconds % 3600) / 60)).padStart(2, '0');
+        const s = String(state.workoutSeconds % 60).padStart(2, '0');
+        document.getElementById('workout-timer').textContent = `${h}:${m}:${s}`;
+        document.getElementById('wo-cal').textContent = Math.round(state.workoutCal);
+        document.getElementById('wo-steps').textContent = state.workoutSteps;
+        document.getElementById('wo-hr').textContent = Math.round(state.workoutHrSum / state.workoutHrCount);
+      }, 1000);
+    }
+
+    // ==================== EXPORTS ====================
+    function downloadFile(filename, content, mime) {
+      if (window.AndroidBle && window.AndroidBle.shareReport) {
+        window.AndroidBle.shareReport(filename, content, mime);
+        return;
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCsv() {
+      const header = 'Time,HR_BPM,SpO2_Pct,HRV_ms,SkinTempDelta_C,RespRate_brpm,Stress,Steps,Status';
+      const rows = state.logs.map(r => `${r.time},${r.hr},${r.spo2},${r.hrv},${r.temp},${r.resp},${r.stress},${r.steps},${r.status}`);
+      downloadFile('vring-pulse-report.csv', [header, ...rows].join('\n'), 'text/csv');
+      showToast('Exported vring-pulse-report.csv', 'teal');
+    }
+
+    function exportJson() {
+      downloadFile('vring-pulse-report.json', JSON.stringify({ exportedAt: new Date().toISOString(), hardware: 'VRing (AB2026B3/HX3918/SC7A20H)', samples: state.logs }, null, 2), 'application/json');
+      showToast('Exported vring-pulse-report.json', 'teal');
+    }
+
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.getElementById('page-title').textContent = TAB_TITLES[tab] || 'VRing Pulse';
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if (b.dataset.tab === tab) {
+          b.className = 'nav-btn nav-active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left';
+        } else {
+          b.className = 'nav-btn flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-100 hover:bg-slate-800/50 border border-transparent transition text-left';
+        }
+      });
+
+      document.querySelectorAll('.mob-nav-btn').forEach(b => {
+        b.className = b.dataset.tab === tab
+          ? 'mob-nav-btn mobile-nav-active flex flex-col items-center gap-0.5 text-[10px] font-medium px-2.5 py-1'
+          : 'mob-nav-btn flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-400 px-2.5 py-1';
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== INIT LISTENERS ====================
+    function bindEvents() {
+      document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('.rate-btn').forEach(btn => btn.addEventListener('click', () => setPollRate(Number(btn.dataset.rate))));
+      document.getElementById('btn-ble-connect').addEventListener('click', connectWebBluetooth);
+      document.getElementById('btn-dismiss-alert').addEventListener('click', () => document.getElementById('alert-banner').classList.add('hidden'));
+
+      document.getElementById('hr-threshold-slider').addEventListener('input', e => {
+        state.hrThreshold = Number(e.target.value);
+        document.getElementById('hr-threshold-val').textContent = `${state.hrThreshold} BPM`;
+      });
+
+      document.getElementById('btn-test-impact').addEventListener('click', () => {
+        const range = document.getElementById('accel-range').value;
+        state.accel = { x: 2.85, y: -1.94, z: 3.42 };
+        updateUi();
+        logBlePacket('EVT', `SC7A20H High-G Spike (${range}g mode)`, 'FD DA 10 04 03 18 02 22');
+        showToast('Impact spike detected (>3.2g) on SC7A20H!', 'amber');
+      });
+
+      document.getElementById('btn-toggle-fit').addEventListener('click', () => {
+        state.ringSlipped = !state.ringSlipped;
+        updateUi();
+        showToast(state.ringSlipped ? 'Simulated ring slip — optical SNR dropped' : 'Ring alignment restored', state.ringSlipped ? 'amber' : 'teal');
+      });
+
+      document.querySelectorAll('.gesture-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.gestureAction = btn.dataset.gestureAction;
+          document.querySelectorAll('.gesture-action-btn').forEach(b => {
+            b.className = b === btn
+              ? 'gesture-action-btn px-3 py-2 rounded-xl border border-violet-500/40 bg-violet-500/15 text-violet-200 text-xs font-medium flex items-center gap-2'
+              : 'gesture-action-btn px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-900/60 text-slate-300 text-xs font-medium flex items-center gap-2';
+          });
+          showToast(`Gesture mapped to ${state.gestureAction}`, 'violet');
+        });
+      });
+
+      document.getElementById('btn-sim-gesture').addEventListener('click', triggerGestureEvent);
+      document.getElementById('btn-breath-toggle').addEventListener('click', toggleBreathPacer);
+      document.getElementById('sleep-window').addEventListener('change', e => applySleepProfile(e.target.value));
+      document.getElementById('btn-workout-toggle').addEventListener('click', toggleWorkout);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+      document.getElementById('btn-export-json').addEventListener('click', exportJson);
+      document.getElementById('btn-clear-logs').addEventListener('click', () => {
+        state.logs = [];
+        renderReportsTable();
+        showToast('Cleared session report logs', 'teal');
+      });
+      document.querySelectorAll('.ble-cmd-btn').forEach(btn => btn.addEventListener('click', () => sendBleCommand(btn.dataset.cmd)));
+    }
+
+    // Boot
+    window.addEventListener('load', () => {
+      try {
+        const saved = localStorage.getItem('vring_hr_threshold');
+        if (saved) {
+          state.hrThreshold = Number(saved);
+          document.getElementById('hr-threshold-slider').value = state.hrThreshold;
+          document.getElementById('hr-threshold-val').textContent = `${state.hrThreshold} BPM`;
+        }
+      } catch (_) {}
+
+      initCharts();
+      bindEvents();
+      startPpgCanvas();
+      startKeepAlive();
+      setPollRate(1000);
+      sampleTelemetry(true);
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
